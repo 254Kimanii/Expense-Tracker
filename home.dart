@@ -106,115 +106,123 @@ class _HomePageState extends State<HomePage> {
     String? selectedCategory,
     void Function(String)? onCategoryChanged,
   }) {
-    return Column(
-      children: [
-        TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            hintText: hint,
-            suffixIcon: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  onPressed: () {
-                    final value = double.tryParse(controller.text.trim());
-                    if (value != null && value > 0) {
-                      onSubmit(value);
-                      controller.clear();
-                      setState(() => _activeInput = null);
-                    }
-                  },
-                  icon: const Icon(Icons.check, color: Colors.green),
+    return Card(
+      margin: const EdgeInsets.all(8),
+      child: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Column(
+          children: [
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                hintText: hint,
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      onPressed: () {
+                        final value = double.tryParse(controller.text.trim());
+                        if (value != null && value > 0) {
+                          onSubmit(value);
+                          controller.clear();
+                          setState(() => _activeInput = null);
+                        }
+                      },
+                      icon: const Icon(Icons.check, color: Colors.green),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        controller.clear();
+                        setState(() => _activeInput = null);
+                      },
+                      icon: const Icon(Icons.clear, color: Colors.red),
+                    ),
+                    if (categories != null && selectedCategory != null)
+                      DropdownButton<String>(
+                        value: selectedCategory,
+                        items: categories
+                            .map(
+                              (cat) =>
+                                  DropdownMenuItem(value: cat, child: Text(cat)),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) onCategoryChanged?.call(value);
+                        },
+                      ),
+                  ],
                 ),
-                IconButton(
-                  onPressed: () {
-                    controller.clear();
-                    setState(() => _activeInput = null);
-                  },
-                  icon: const Icon(Icons.clear, color: Colors.red),
-                ),
-                if (categories != null && selectedCategory != null)
-                  DropdownButton<String>(
-                    value: selectedCategory,
-                    items: categories
-                        .map(
-                          (cat) =>
-                              DropdownMenuItem(value: cat, child: Text(cat)),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) onCategoryChanged?.call(value);
-                    },
-                  ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
   Widget buildExpenseTile(int index) {
     final expense = expenseBox.getAt(index)!;
 
-    return Slidable(
-      endActionPane: ActionPane(
-        motion: const BehindMotion(),
-        children: [
-          SlidableAction(
-            onPressed: (context) {
-              final deletedExpense = expense;
-              final deletedIndex = index;
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Slidable(
+        endActionPane: ActionPane(
+          motion: const BehindMotion(),
+          children: [
+            SlidableAction(
+              onPressed: (context) {
+                final deletedExpense = expense;
+                final deletedIndex = index;
 
-              expenseBox.deleteAt(index);
-              setState(() {});
+                expenseBox.deleteAt(index);
+                setState(() {});
 
-              final messenger = ScaffoldMessenger.of(context);
-              final controller = messenger.showSnackBar(
-                SnackBar(
-                  content: const Text('Amount deleted'),
-                  duration: const Duration(seconds: 5),
-                  behavior: SnackBarBehavior.floating,
-                  action: SnackBarAction(
-                    label: 'Undo',
-                    onPressed: () {
-                      final tempList = expenseBox.values.toList();
-                      tempList.insert(deletedIndex, deletedExpense);
-                      expenseBox.clear();
-                      expenseBox.addAll(tempList);
-                      setState(() {});
-                    },
+                final messenger = ScaffoldMessenger.of(context);
+                final controller = messenger.showSnackBar(
+                  SnackBar(
+                    content: const Text('Amount deleted'),
+                    duration: const Duration(seconds: 5),
+                    behavior: SnackBarBehavior.floating,
+                    action: SnackBarAction(
+                      label: 'Undo',
+                      onPressed: () {
+                        final tempList = expenseBox.values.toList();
+                        tempList.insert(deletedIndex, deletedExpense);
+                        expenseBox.clear();
+                        expenseBox.addAll(tempList);
+                        setState(() {});
+                      },
+                    ),
                   ),
-                ),
-              );
+                );
 
-              Future.delayed(const Duration(seconds: 5), () {
-                if (mounted) controller.close();
-              });
-            },
-            backgroundColor: Colors.red,
-            foregroundColor: Colors.white,
-            icon: Icons.delete,
-            label: 'Delete',
-          ),
-        ],
-      ),
-      child: ListTile(
-        title: Text(expense.category),
-        subtitle: Text(formatDate(expense.createdDate)),
-        trailing: Text(
-          'Ksh${expense.amount.toStringAsFixed(2)}',
-          style: TextStyle(
-            color: expense.amount < 0 ? Colors.red : Colors.green,
+                Future.delayed(const Duration(seconds: 5), () {
+                  if (mounted) controller.close();
+                });
+              },
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              icon: Icons.delete,
+              label: 'Delete',
+            ),
+          ],
+        ),
+        child: ListTile(
+          title: Text(expense.category),
+          subtitle: Text(formatDate(expense.createdDate)),
+          trailing: Text(
+            'Ksh${expense.amount.toStringAsFixed(2)}',
+            style: TextStyle(
+              color: expense.amount < 0 ? Colors.red : Colors.green,
+            ),
           ),
         ),
       ),
     );
   }
 
-  // Pie chart sections for expense categories
   List<PieChartSectionData> getExpensePieSections() {
     final categoryTotals = <String, double>{};
     for (var cat in categories) {
@@ -254,17 +262,20 @@ class _HomePageState extends State<HomePage> {
       children: categories.asMap().entries.map((entry) {
         final idx = entry.key;
         final cat = entry.value;
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 12,
-              height: 12,
-              color: colors[idx],
-            ),
-            const SizedBox(width: 6),
-            Text(cat),
-          ],
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                color: colors[idx],
+              ),
+              const SizedBox(width: 6),
+              Text(cat),
+            ],
+          ),
         );
       }).toList(),
     );
@@ -273,146 +284,260 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text('Expense Tracker'),
+        centerTitle: true,
+        elevation: 0,
       ),
-      body: Column(
-        children: [
-          summaryBox("Total Income", totalIncome(), Colors.green),
-          summaryBox("Total Expenses", totalExpenses(), Colors.red),
-          summaryBox(
-            'Balance',
-            totalBalance(),
-            totalBalance() >= 0 ? Colors.blue : Colors.orange,
-          ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Column(
+            children: [
+              // Summary Cards
+              Card(
+                elevation: 2,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Column(
+                    children: [
+                      summaryBox("Total Income", totalIncome(), Colors.green),
+                      summaryBox("Total Expenses", totalExpenses(), Colors.red),
+                      summaryBox(
+                        'Balance',
+                        totalBalance(),
+                        totalBalance() >= 0 ? Colors.blue : Colors.orange,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
 
-          // Charts in a row with horizontal scroll
-          SizedBox(
-            height: 220,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  // Bar Chart
-                  Container(
-                    width: 300,
-                    padding: const EdgeInsets.all(8),
-                    child: BarChart(
-                      BarChartData(
-                        barGroups: [
-                          BarChartGroupData(
-                            x: 0,
-                            barRods: [
-                              BarChartRodData(
-                                  toY: totalIncome(),
-                                  color: Colors.green,
-                                  width: 20),
-                              BarChartRodData(
-                                  toY: totalExpenses(),
-                                  color: Colors.red,
-                                  width: 20),
+              const SizedBox(height: 16),
+
+              // Charts Section
+              Card(
+                elevation: 2,
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'Expense Analysis',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 220,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              // Bar Chart
+                              SizedBox(
+                                width: 300,
+                                child: BarChart(
+                                  BarChartData(
+                                    barGroups: [
+                                      BarChartGroupData(
+                                        x: 0,
+                                        barRods: [
+                                          BarChartRodData(
+                                            toY: totalIncome(),
+                                            color: Colors.green,
+                                            width: 20,
+                                          ),
+                                          BarChartRodData(
+                                            toY: totalExpenses(),
+                                            color: Colors.red,
+                                            width: 20,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                    titlesData: FlTitlesData(
+                                      bottomTitles: AxisTitles(
+                                        sideTitles: SideTitles(
+                                          showTitles: true,
+                                          getTitlesWidget: (value, meta) {
+                                            if (value == 0) {
+                                              return const Padding(
+                                                padding: EdgeInsets.only(top: 8.0),
+                                                child: Text('Income vs Expenses'),
+                                              );
+                                            }
+                                            return const SizedBox();
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(width: 16),
+
+                              // Pie Chart with Legend
+                              SizedBox(
+                                width: 300,
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: PieChart(
+                                        PieChartData(
+                                          sections: getExpensePieSections(),
+                                          centerSpaceRadius: 40,
+                                          sectionsSpace: 2,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    buildLegend(),
+                                  ],
+                                ),
+                              ),
                             ],
-                          ),
-                        ],
-                        titlesData: FlTitlesData(
-                          bottomTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              getTitlesWidget: (value, meta) {
-                                if (value == 0) {
-                                  return const Text('Income vs Expenses');
-                                }
-                                return const SizedBox();
-                              },
-                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
+                ),
+              ),
 
-                  // Pie Chart with Legend
-                  Container(
-                    width: 300,
-                    padding: const EdgeInsets.all(8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: PieChart(
-                            PieChartData(
-                              sections: getExpensePieSections(),
-                              centerSpaceRadius: 40,
-                              sectionsSpace: 2,
+              const SizedBox(height: 16),
+
+              // Transactions List
+              Card(
+                elevation: 2,
+                child: Column(
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.all(8.0),
+                      child: Text(
+                        'Recent Transactions',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      height: 300,
+                      child: ListView.builder(
+                        itemCount: expenseBox.length,
+                        itemBuilder: (context, index) => buildExpenseTile(index),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Input Section
+              Card(
+                elevation: 2,
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'Add Transaction',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButton<String>(
+                        value: _selectedCategory,
+                        items: categories.map((cat) {
+                          return DropdownMenuItem<String>(
+                            value: cat,
+                            child: Text(cat),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _selectedCategory = value);
+                          }
+                        },
+                      ),
+
+                      if (_activeInput == 'expense')
+                        buildAddTransactionField(
+                          hint: 'Enter expense amount',
+                          controller: expenseController,
+                          onSubmit: (amount) => addExpense(_selectedCategory, amount),
+                          categories: categories,
+                          selectedCategory: _selectedCategory,
+                          onCategoryChanged: (val) =>
+                              setState(() => _selectedCategory = val),
+                        ),
+
+                      if (_activeInput == 'income')
+                        buildAddTransactionField(
+                          hint: 'Enter income amount',
+                          controller: incomeController,
+                          onSubmit: (income) => addIncome(income, DateTime.now()),
+                        ),
+
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24, vertical: 12),
+                            ),
+                            onPressed: () => setState(() => _activeInput = 'expense'),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.remove, color: Colors.white),
+                                SizedBox(width: 4),
+                                Text('Expense', style: TextStyle(color: Colors.white)),
+                              ],
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        buildLegend(),
-                      ],
-                    ),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24, vertical: 12),
+                            ),
+                            onPressed: () => setState(() => _activeInput = 'income'),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.add, color: Colors.white),
+                                SizedBox(width: 4),
+                                Text('Income', style: TextStyle(color: Colors.white)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-          ),
-
-          Expanded(
-            child: ListView.builder(
-              itemCount: expenseBox.length,
-              itemBuilder: (context, index) => buildExpenseTile(index),
-            ),
-          ),
-
-          DropdownButton<String>(
-            value: _selectedCategory,
-            items: categories.map((cat) {
-              return DropdownMenuItem<String>(
-                value: cat,
-                child: Text(cat),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (value != null) {
-                setState(() => _selectedCategory = value);
-              }
-            },
-          ),
-
-          if (_activeInput == 'expense')
-            buildAddTransactionField(
-              hint: 'Enter expense amount',
-              controller: expenseController,
-              onSubmit: (amount) => addExpense(_selectedCategory, amount),
-              categories: categories,
-              selectedCategory: _selectedCategory,
-              onCategoryChanged: (val) =>
-                  setState(() => _selectedCategory = val),
-            ),
-
-          if (_activeInput == 'income')
-            buildAddTransactionField(
-              hint: 'Enter income amount',
-              controller: incomeController,
-              onSubmit: (income) => addIncome(income, DateTime.now()),
-            ),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                onPressed: () => setState(() => _activeInput = 'expense'),
-                child: const Icon(Icons.remove, color: Colors.white),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                onPressed: () => setState(() => _activeInput = 'income'),
-                child: const Icon(Icons.add, color: Colors.white),
+                ),
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
